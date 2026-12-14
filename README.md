@@ -15,3 +15,5 @@ Render serves the generated root-level index.html, engine.js and engine.wasm fil
 Typography polish: complete the Y glyph and centre the GIGI line.
 
 Build target: cpp-wasm-glyphfix.
+
+Builds are serialized so generated WebAssembly artifacts cannot race each other.
