@@ -704,3 +704,13 @@
 .bouquet.pixel-bouquet.is-here{opacity:1!important;visibility:visible!important}
 @media(max-width:600px){.message{top:50%!important;width:94vw!important}.pixel-message{max-height:24vh!important}}
 </style>
+
+<style>
+/* Small stepped pixel-sprite motion: deliberate frames, never a floaty smooth loop. */
+.bouquet.pixel-bouquet.is-here{animation:gigiBouquetSprite 1.8s steps(6,end) infinite!important}
+@keyframes gigiBouquetSprite{
+  0%,100%{margin-bottom:0;filter:drop-shadow(0 16px 18px rgba(0,0,0,.4))}
+  50%{margin-bottom:5px;filter:drop-shadow(0 19px 18px rgba(0,0,0,.34))}
+}
+@media(prefers-reduced-motion:reduce){.bouquet.pixel-bouquet.is-here{animation:none!important}}
+</style>
