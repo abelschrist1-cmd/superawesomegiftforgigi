@@ -1,4 +1,7 @@
 name: Build C++ WebAssembly engine
+concurrency:
+  group: gigi-wasm-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [cpp-wasm-rebuild, cpp-wasm-glyphfix]
