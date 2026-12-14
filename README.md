@@ -13,3 +13,5 @@ The bouquet uses a short framebuffer fade-in and four stepped sprite poses for t
 Render serves the generated root-level index.html, engine.js and engine.wasm files.
 
 Typography polish: complete the Y glyph and centre the GIGI line.
+
+Build target: cpp-wasm-glyphfix.
