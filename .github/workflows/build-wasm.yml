@@ -1,7 +1,7 @@
 name: Build C++ WebAssembly engine
 on:
   push:
-    branches: [cpp-wasm-rebuild]
+    branches: [cpp-wasm-rebuild, cpp-wasm-glyphfix]
   workflow_dispatch:
 permissions:
   contents: write
