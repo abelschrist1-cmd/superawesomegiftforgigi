@@ -14,10 +14,21 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 4
 </style></head><body><main id="app"><canvas id="stage" width="320" height="480" aria-label="A pixel art bouquet of roses for Gigi"></canvas><section id="intro"><button id="begin" type="button">click me dork :)</button><div id="hint">a little thing for you</div></section></main>
 <script src="engine.js"></script><script>
 (async()=>{const intro=document.getElementById('intro'),button=document.getElementById('begin'),canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});let engine,started=false,raf=0,startAt=0,phase='idle';
-try{engine=await createEngine();}catch(e){console.error(e);button.textContent='please refresh ♡';return;}
+const bouquetImage=new Image();
+bouquetImage.src='gigi-bouquet.png';
+try{[engine]=await Promise.all([createEngine(),new Promise((resolve,reject)=>{bouquetImage.onload=resolve;bouquetImage.onerror=reject;})]);}catch(e){console.error(e);button.textContent='please refresh ♡';return;}
 const frameData=new ImageData(320,480);
-function frame(now){let elapsed=(now-startAt)/1000,stage=0,clock=elapsed;if(phase==='message'){stage=1;if(elapsed>=2.9){phase='bouquet';startAt=now;clock=0;stage=2;}}else if(phase==='bouquet')stage=2;
-const ptr=engine._render_frame(clock,stage),src=new Uint8Array(engine.HEAPU8.buffer,ptr,320*480*4);frameData.data.set(src);ctx.putImageData(frameData,0,0);raf=requestAnimationFrame(frame);}
+function frame(now){let elapsed=(now-startAt)/1000,stage=0,clock=elapsed;if(phase==='message'){stage=1;if(elapsed>=2.9){phase='bouquet';startAt=now;clock=0;stage=0;}}else if(phase==='bouquet')stage=0;
+const ptr=engine._render_frame(clock,stage),src=new Uint8Array(engine.HEAPU8.buffer,ptr,320*480*4);frameData.data.set(src);ctx.putImageData(frameData,0,0);
+if(phase==='bouquet'){
+ ctx.imageSmoothingEnabled=false;
+ const reveal=Math.min(1,clock/.7);
+ const bob=(Math.floor(clock*5)%4===1)?-1:((Math.floor(clock*5)%4===3)?1:0);
+ ctx.globalAlpha=reveal;
+ ctx.drawImage(bouquetImage,32,108+bob,256,264);
+ ctx.globalAlpha=1;
+}
+raf=requestAnimationFrame(frame);}
 button.addEventListener('click',()=>{if(started)return;started=true;intro.classList.add('hidden');phase='message';startAt=performance.now();raf=requestAnimationFrame(frame);});
 window.addEventListener('pagehide',()=>cancelAnimationFrame(raf));})();
 </script></body></html>

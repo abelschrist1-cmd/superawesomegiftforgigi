@@ -17,3 +17,5 @@ Typography polish: complete the Y glyph and centre the GIGI line.
 Build target: cpp-wasm-glyphfix.
 
 Builds are serialized so generated WebAssembly artifacts cannot race each other.
+
+The final reveal now composites the transparent gigi-bouquet.png asset over the C++-rendered background after the rainbow message fades.
