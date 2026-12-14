@@ -70,11 +70,12 @@ void bow(){
 }
 void bouquet(float t){
  int frame=int(t*5.0f)%4;
+ int bob=frame==1?1:(frame==3?-1:0);
  // Stems sit behind the wrapping; the leaf poses change in crisp sprite steps.
  line(111,194,126+frame-1,381,4,rgb(27,91,52));line(160,165,160,382,4,rgb(29,98,56));line(210,194,194-frame+1,381,4,rgb(27,91,52));
  leaf(145,264,-2.5f,.95f,frame-1);leaf(176,286,-.65f,1.05f,1-frame);
  leaf(128,310,-2.8f,.82f,frame);leaf(191,317,-.3f,.9f,1-frame);leaf(155,333,-1.9f,.72f,frame);
- rose(111,174,.82f,3);rose(160,142,1.05f,0);rose(210,174,.82f,1);rose(137,207,.67f,2);rose(184,207,.67f,4);
+ rose(111,174+bob,.82f,3);rose(160,142-bob,1.05f,0);rose(210,174+bob,.82f,1);rose(137,207+bob,.67f,2);rose(184,207-bob,.67f,4);
  flowerCalyx(111,195);flowerCalyx(160,165);flowerCalyx(210,195);
  for(int i=0;i<7;++i){int x=111+i*16,y=228+(i%3)*6;line(x,y,x+(i%2?7:-7),y-23,2,rgb(42,112,65));ellipse(x+(i%2?7:-7),y-24,3,4,rgb(245,174,177));}
  // Paper layers, folded facets, seam highlights.
@@ -117,7 +118,18 @@ extern "C" {
 API uint32_t* render_frame(float seconds,int stage){
  bg();
  if(stage==1){float a=seconds<2.1f?1.0f:std::max(0.0f,1.0f-(seconds-2.1f)/.8f);words(seconds,a);}
- else if(stage==2)bouquet(seconds);
+ else if(stage==2){
+  uint32_t backdrop[W*H];std::copy(fb,fb+W*H,backdrop);
+  bouquet(seconds);
+  float a=std::min(1.0f,seconds/.55f);
+  for(int i=0;i<W*H;++i){
+   uint32_t d=backdrop[i],s=fb[i];
+   int r=int((d&255)+((s&255)-int(d&255))*a);
+   int g=int(((d>>8)&255)+(((s>>8)&255)-int((d>>8)&255))*a);
+   int b=int(((d>>16)&255)+(((s>>16)&255)-int((d>>16)&255))*a);
+   fb[i]=rgb(r,g,b);
+  }
+ }
  return fb;
 }
 API int engine_width(){return W;}
