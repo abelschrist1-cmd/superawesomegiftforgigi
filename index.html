@@ -482,12 +482,12 @@
         resetScene();
         intro.classList.add('is-gone');
         scene.classList.add('is-visible');
-        runFinale(1500, 5700, 7100, 8800);
+        runFinale(650, 3100, 3650, 5100);
       }
 
       function replay() {
         resetScene();
-        runFinale(500, 4200, 5600, 7300);
+        runFinale(250, 2300, 2850, 4200);
       }
 
       document.addEventListener('visibilitychange', () => {
@@ -525,59 +525,121 @@ const palettes=[
 ];
 const pixel=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
 function drawText(){
- const c=textCanvas.getContext('2d'),cell=6,gap=2,spacing=4;
+ const c=textCanvas.getContext('2d'),cell=10,gap=2,spacing=7;
  const lines=['I LOVE YOU','GIGI'];
- const widthOf=s=>[...s].reduce((n,ch,i)=>n+(ch===' '?9:3*cell+2*gap)+(i?spacing:0),0);
- const W=Math.max(...lines.map(widthOf))+16,H=2*(7*(cell+gap))+24,S=2;
+ const widthOf=s=>[...s].reduce((n,ch,i)=>n+(ch===' '?13:3*cell+2*gap)+(i?spacing:0),0);
+ const W=Math.max(...lines.map(widthOf))+28,H=2*(7*(cell+gap))+34,S=2;
  textCanvas.width=W*S;textCanvas.height=H*S;c.imageSmoothingEnabled=false;c.setTransform(S,0,0,S,0,0);
  lines.forEach((line,index)=>{
-  let x=(W-widthOf(line))/2,lit=0,y=6+index*(7*(cell+gap)+12);
+  let x=(W-widthOf(line))/2,y=7+index*(7*(cell+gap)+16);
   for(const ch of line){
-   if(ch===' '){x+=9+spacing;continue}
+   if(ch===' '){x+=13+spacing;continue}
    font[ch].forEach((row,ry)=>[...row].forEach((bit,rx)=>{
-    if(bit==='1'){c.fillStyle=(index===0?['#8d3c78','#c25c91','#f0a3c4']:['#e78ab2','#ffd0df','#fff0f5'])[(lit+ry+rx)%3];c.fillRect(x+rx*(cell+gap),y+ry*(cell+gap),cell,cell);lit++}
+    if(bit==='1'){
+     const px=x+rx*(cell+gap),py=y+ry*(cell+gap);
+     // A one-pixel extrusion makes every glyph chunky and unmistakably pixel-bold.
+     c.fillStyle='#32112f';c.fillRect(px+2,py+2,cell,cell);
+     c.fillStyle='#fff';c.fillRect(px,py,cell,cell);
+    }
    }));
    x+=3*cell+2*gap+spacing;
   }
  });
 }
 function rose(c,cx,cy,p,s){
- const rows=['0011111100','0112222210','1123333221','1233333321','1233333221','0123332210','0012222100','0001111000'];
- const cols={'1':p[0],'2':p[1],'3':p[2]},x0=cx-5*s,y0=cy-4*s;
- rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='0')pixel(c,x0+x*s,y0+y*s,s,s,cols[v])}));
- [[3,1],[4,1],[2,2],[5,2],[6,3],[3,4]].forEach(([x,y],i)=>pixel(c,x0+x*s,y0+y*s,s,s,i%2?p[3]:p[2]));
- pixel(c,cx-s,cy-s,s,s,p[0]);pixel(c,cx,cy-s,s,s,p[3]);pixel(c,cx,cy,s,s,p[1]);
+ // 15 x 13 stepped rose head: dark outline, curled outer petals, bright inner spiral.
+ const rows=[
+ '000011111110000','000122222221000','001223333322100',
+ '012233444332210','122334444433221','123344554443321',
+ '123445555443321','123445554443321','012344444433210',
+ '001233444332100','000122333221000','000011222110000','000001111100000'
+ ];
+ const palette={'1':'#54132f','2':p[0],'3':p[1],'4':p[2],'5':p[3]};
+ const ox=cx-7*s,oy=cy-6*s;
+ rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='0')pixel(c,ox+x*s,oy+y*s,s,s,palette[v])}));
+ // crisp square glints and a dark curled centre
+ [[6,3],[7,3],[8,4],[5,5],[9,6],[6,7],[7,8]].forEach(([x,y],i)=>pixel(c,ox+x*s,oy+y*s,s,s,i%2?p[3]:'#ffe2e9'));
+ pixel(c,ox+7*s,oy+6*s,s,s,'#6d173b');
 }
 function drawBouquet(){
- const c=bouquet.getContext('2d'),S=3,W=160,H=170;
+ const c=bouquet.getContext('2d'),S=3,W=220,H=205;
  bouquet.width=W*S;bouquet.height=H*S;c.imageSmoothingEnabled=false;c.setTransform(S,0,0,S,0,0);
- // stems and branching leaf clusters
- [[53,66,74,145],[78,60,79,148],[104,68,88,146],[40,75,68,147],[119,77,93,145]].forEach(([x1,y1,x2,y2],i)=>{
-  for(let n=0;n<19;n++){let t=n/18,x=Math.round(x1+(x2-x1)*t),y=Math.round(y1+(y2-y1)*t);pixel(c,x,y,2,2,n%4?'#477b50':'#a2cb7c')}
-  let y=91+i*5;pixel(c,x2-10,y,9,3,'#2d714b');pixel(c,x2-13,y-3,7,3,'#72b36a');pixel(c,x2+2,y+7,9,3,'#397e4e');pixel(c,x2+7,y+5,6,3,'#82bd70');
+ // Dense, angular stems with alternating serrated leaves.
+ const stems=[[60,57,88,164],[91,48,103,166],[126,58,116,164],[43,73,80,164],[157,72,128,164]];
+ stems.forEach(([x1,y1,x2,y2],i)=>{
+  for(let n=0;n<27;n++){const t=n/26,x=Math.round(x1+(x2-x1)*t),y=Math.round(y1+(y2-y1)*t);pixel(c,x,y,3,3,n%3?'#367849':'#8fc46c')}
+  for(let n=0;n<4;n++){
+   const y=95+n*13+(i%2)*4,x=Math.round(x1+(x2-x1)*((y-y1)/(y2-y1)));
+   const dir=(n+i)%2?1:-1;
+   pixel(c,x+dir*2,y,7,3,'#245d3b');pixel(c,x+dir*5,y-3,6,3,'#438e50');
+   pixel(c,x+dir*7,y-5,4,2,'#9bce79');pixel(c,x-dir*4,y+5,7,3,'#2f7544');
+   pixel(c,x-dir*7,y+3,4,2,'#78b96a');
+  }
  });
- [[40,38,0],[78,24,1],[116,39,2],[57,70,3],[99,69,4]].forEach(([x,y,i])=>rose(c,x,y,palettes[i],4));
- // tiny filler blossoms
- [[27,65],[132,69],[18,92],[140,96],[53,48],[111,47]].forEach(([x,y],i)=>{
-  pixel(c,x,y,3,3,'#fff0c8');pixel(c,x-3,y,3,3,'#e88cae');pixel(c,x+3,y,3,3,'#e88cae');pixel(c,x,y-3,3,3,'#fff7e2');pixel(c,x,y+3,3,3,'#f3a5bd');
+ // Five individually shaded roses, with strong silhouettes and varied pink/red tones.
+ const blooms=[[48,43,0,5],[91,27,1,6],[137,43,2,5],[69,77,3,5],[119,77,4,5]];
+ blooms.forEach(([x,y,i,s])=>rose(c,x,y,palettes[i],s));
+ // Small baby's-breath clusters: pixel petals, gold centres and tiny stems.
+ [[25,70],[174,69],[31,104],[165,105],[71,13],[112,12],[18,87],[188,91],[53,59],[146,58]].forEach(([x,y],i)=>{
+  pixel(c,x,y-5,4,4,'#fff4e6');pixel(c,x-4,y-1,4,4,'#f3a5bd');pixel(c,x+4,y-1,4,4,'#ffd3df');
+  pixel(c,x,y+3,4,4,'#e987a8');pixel(c,x,y,3,3,'#ffe58f');
+  pixel(c,x+1,y+7,2,7,'#75a866');
  });
- // stepped paper wrap, folded facets, ribbon
- const wrap=['000000000000000000000000000000000000','000111111111111111111111111111110000','001122222222222222222222222222221000','011222222222222222222222222222222100','012222222222222222222222222222222210','012233333333333333333333333333332210','001233333333333333333333333333332100','000123333333333333333333333333321000','000012333333333333333333333333210000','000001233333333333333333333332100000','000000123333333333333333333321000000','000000012333333333333333333210000000','000000001233333333333333332100000000','000000000123333333333333321000000000','000000000012333333333333210000000000','000000000001233333333333100000000000','000000000000123333333332100000000000','000000000000012333333321000000000000','000000000000001233333210000000000000','000000000000000123332100000000000000','000000000000000012321000000000000000'];
- wrap.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')pixel(c,10+x*4,91+y*4,4,4,'#fff0dc');if(v==='2')pixel(c,10+x*4,91+y*4,4,4,'#e5cbb7');if(v==='3')pixel(c,10+x*4,91+y*4,4,4,'#c69f9a')}));
- for(let i=0;i<8;i++){pixel(c,39+i*2,132+i,4,3,i%2?'#f9e4d1':'#d7b4ad');pixel(c,112-i*2,132+i,4,3,i%2?'#f9e4d1':'#d7b4ad')}
- pixel(c,73,125,14,5,'#8e234c');pixel(c,61,121,13,5,'#d94c78');pixel(c,85,121,13,5,'#f08ca7');pixel(c,69,118,8,8,'#b52e60');pixel(c,81,118,8,8,'#b52e60');pixel(c,77,120,5,7,'#ffd1d8');
- [[20,24],[137,17],[12,73],[146,82],[32,5],[128,51],[77,4],[31,105],[125,110]].forEach(([x,y],i)=>pixel(c,x,y,2,2,i%2?'#ffe4b4':'#ffc4d8'));
+ // Layered bouquet wrap, with a sharp folded rim and visible paper facets.
+ const paper=[
+ '0000000000011111111111000000000000000000000000',
+ '0000000001122222222222110000000000000000000000',
+ '0000000012222222222222221000000000000000000000',
+ '0000000122222222222222222100000000000000000000',
+ '0000001222222222222222222210000000000000000000',
+ '0000012222222222222222222221000000000000000000',
+ '0000122222222222222222222222100000000000000000',
+ '0001222222222222222222222222210000000000000000',
+ '0012222222222222222222222222221000000000000000',
+ '0122222222222222222222222222222100000000000000',
+ '0122333333333333333333333333332100000000000000',
+ '0012333333333333333333333333333210000000000000',
+ '0001233333333333333333333333333321000000000000',
+ '0000123333333333333333333333333332100000000000',
+ '0000012333333333333333333333333333210000000000',
+ '0000001233333333333333333333333333321000000000',
+ '0000000123333333333333333333333333332100000000',
+ '0000000012333333333333333333333333333210000000',
+ '0000000001233333333333333333333333333321000000',
+ '0000000000123333333333333333333333333332100000',
+ '0000000000012333333333333333333333333333210000',
+ '0000000000001233333333333333333333333333321000',
+ '0000000000000123333333333333333333333333332100',
+ '0000000000000012333333333333333333333333333210',
+ '0000000000000001233333333333333333333333333321',
+ '0000000000000000123333333333333333333333333210',
+ '0000000000000000012333333333333333333333332100'
+ ];
+ paper.forEach((row,y)=>[...row].forEach((v,x)=>{
+  if(v==='1')pixel(c,16+x*4,111+y*3,4,3,'#fff0df');
+  if(v==='2')pixel(c,16+x*4,111+y*3,4,3,'#ead2c1');
+  if(v==='3')pixel(c,16+x*4,111+y*3,4,3,'#c49b9b');
+ }));
+ // Front folded panels and crisp highlights.
+ for(let i=0;i<13;i++){pixel(c,32+i*3,139+i*2,4,3,i%2?'#f8e6d6':'#d7b4ad');pixel(c,158-i*3,139+i*2,4,3,i%2?'#f8e6d6':'#d7b4ad')}
+ // Large tied ribbon with knot, loops, tails and highlights.
+ pixel(c,94,143,18,8,'#741b43');pixel(c,78,139,19,8,'#c33265');pixel(c,109,139,19,8,'#f17b9e');
+ pixel(c,83,136,12,5,'#ffb2c7');pixel(c,112,136,12,5,'#ffd0d9');
+ pixel(c,91,145,24,10,'#9e2854');pixel(c,98,143,10,12,'#f7a1b7');pixel(c,101,145,4,7,'#ffe0e7');
+ pixel(c,88,154,7,19,'#9c3158');pixel(c,114,154,7,19,'#9c3158');
+ // A few tiny square sparkles frame the bouquet, not clutter it.
+ [[27,25],[181,28],[15,119],[195,119],[68,4],[149,7],[36,93],[181,95]].forEach(([x,y],i)=>pixel(c,x,y,3,3,i%2?'#ffe5b8':'#ffc5d9'));
 }
 let stars=[],sw=0,sh=0,raf=0;
 function setupStars(){
- sw=Math.max(1,Math.floor(innerWidth/3));sh=Math.max(1,Math.floor(innerHeight/3));
+ sw=Math.max(1,Math.floor(innerWidth/4));sh=Math.max(1,Math.floor(innerHeight/4));
  starsCanvas.width=sw;starsCanvas.height=sh;
- stars=Array.from({length:72},()=>({x:Math.random()*sw,y:Math.random()*sh,size:Math.random()>.9?2:1,phase:Math.random()*6.28,speed:.5+Math.random()*1.5}));
+ stars=Array.from({length:42},()=>({x:Math.random()*sw,y:Math.random()*sh,size:Math.random()>.9?2:1,phase:Math.random()*6.28,speed:1.4+Math.random()*2.2}));
 }
 function animate(t){
  if(document.hidden)return;
  const c=starsCanvas.getContext('2d');c.clearRect(0,0,sw,sh);
- stars.forEach(s=>{let a=.25+.7*(.5+.5*Math.sin(t*.001*s.speed+s.phase));c.fillStyle='rgba(255,255,255,'+a+')';c.fillRect(s.x|0,s.y|0,s.size,s.size)});
+ stars.forEach(s=>{let a=.18+.82*(Math.floor(t*.006*s.speed+s.phase)%2);c.fillStyle='rgba(255,255,255,'+a+')';c.fillRect(s.x|0,s.y|0,s.size,s.size)});
  raf=requestAnimationFrame(animate);
 }
 function render(){drawText();drawBouquet();setupStars();if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}
@@ -588,3 +650,17 @@ render();
 </script>
 </body>
 </html>
+<style>
+/* Bold terminal-rainbow pixel typography and sharper, quicker motion. */
+.message{top:22%;transition:opacity .28s steps(3,end),transform .28s steps(4,end);filter:none}
+.pixel-message{max-height:37vh;filter:drop-shadow(4px 4px 0 #160b1c) drop-shadow(0 0 12px rgba(255,255,255,.16));animation:terminalRainbow 2.8s steps(18,end) infinite}
+@keyframes terminalRainbow{0%{filter:hue-rotate(0deg) drop-shadow(4px 4px 0 #160b1c)}100%{filter:hue-rotate(360deg) drop-shadow(4px 4px 0 #160b1c)}}
+.bouquet.pixel-bouquet{width:min(96vw,700px);height:min(76vh,720px);transition:opacity .32s steps(4,end),transform .38s steps(5,end),visibility .32s;image-rendering:pixelated}
+.bouquet.pixel-bouquet.is-here{animation:pixelBouquetPop 2.8s steps(7,end) 0.3s infinite;filter:drop-shadow(8px 8px 0 rgba(26,10,23,.72))}
+@keyframes pixelBouquetPop{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.scene{transition:opacity .38s steps(5,end),visibility .38s}
+.intro{transition:opacity .38s steps(5,end),visibility .38s}
+.again{transition:opacity .25s steps(3,end),background .15s steps(2,end)}
+@media(max-width:600px){.message{top:21%}.pixel-message{max-height:34vh}.bouquet.pixel-bouquet{width:108vw;height:73vh}}
+@media(prefers-reduced-motion:reduce){.pixel-message{animation:none}}
+</style>
