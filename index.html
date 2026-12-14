@@ -426,6 +426,7 @@
     function later(fn,ms){timers.push(window.setTimeout(fn,reduced.matches?0:ms));}
     function reset(){
       clearSequence();
+      if(window.stopTextRainbow) window.stopTextRainbow();
       bouquet.classList.remove('is-here');
       message.classList.remove('show','fade');
       again.classList.remove('show');
@@ -434,10 +435,20 @@
       reset();
       scene.classList.add('is-visible');
       intro.classList.add('is-gone');
-      // Let the bouquet take the stage first; the message follows in the true centre.
-      later(()=>bouquet.classList.add('is-here'),450);
-      later(()=>message.classList.add('show'),1550);
-      later(()=>again.classList.add('show'),2400);
+      // Text gets its own moment. It fades completely before the bouquet appears.
+      later(()=>{
+        message.classList.add('show');
+        if(window.startTextRainbow) window.startTextRainbow();
+      },250);
+      later(()=>{
+        message.classList.add('fade');
+        if(window.stopTextRainbow) window.stopTextRainbow();
+      },2550);
+      later(()=>{
+        message.classList.remove('show','fade');
+        bouquet.classList.add('is-here');
+      },3350);
+      later(()=>again.classList.add('show'),4400);
     }
     start.addEventListener('click',()=>{if(opened)return;opened=true;reveal();});
     again.addEventListener('click',reveal);
@@ -466,7 +477,8 @@
  const ctx=canvas.getContext('2d',{alpha:true});
  const text=textCanvas.getContext('2d',{alpha:true});
  const pixel=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
- function drawText(){
+ let rainbowFrame=0, rainbowPhase=0, rainbowRunning=false;
+ function drawText(phase=0){
    const cell=7,gap=2,spacing=5,lines=['I LOVE YOU','GIGI'];
    const widthOf=str=>[...str].reduce((n,ch,i)=>n+(ch===' '?12:3*cell+2*gap)+(i?spacing:0),0);
    const W=Math.max(...lines.map(widthOf))+16,H=2*(7*(cell+gap))+24,S=2;
@@ -478,14 +490,31 @@
        font[ch].forEach((row,ry)=>[...row].forEach((bit,rx)=>{
          if(bit!=='1')return;
          const px=x+rx*(cell+gap),py=y+ry*(cell+gap);
+         const hue=(phase+px*1.7+py*.45)%360;
          pixel(text,px+2,py+3,cell,cell,'#351326');
-         pixel(text,px,py,cell,cell,'#fff1f6');
-         pixel(text,px,py,cell,2,'rgba(255,255,255,.55)');
+         pixel(text,px,py,cell,cell,'hsl('+hue+' 96% 69%)');
+         pixel(text,px,py,cell,2,'hsl('+hue+' 100% 91%)');
        }));
        x+=3*cell+2*gap+spacing;
      }
    });
  }
+ function rainbowTick(){
+   if(!rainbowRunning)return;
+   rainbowPhase=(rainbowPhase+1.15)%360;
+   drawText(rainbowPhase);
+   rainbowFrame=requestAnimationFrame(rainbowTick);
+ }
+ window.startTextRainbow=()=>{
+   if(rainbowRunning)return;
+   rainbowRunning=true;
+   cancelAnimationFrame(rainbowFrame);
+   rainbowTick();
+ };
+ window.stopTextRainbow=()=>{
+   rainbowRunning=false;
+   cancelAnimationFrame(rainbowFrame);
+ };
  // Pixel-snapped polygon helper: edges stay crisp at every screen size.
  function poly(c,points,color){
    c.fillStyle=color;c.beginPath();c.moveTo(points[0][0],points[0][1]);
@@ -663,4 +692,15 @@
  .pixel-message{animation:none!important}
  .message,.bouquet.pixel-bouquet{transition:none!important}
 }
+</style>
+
+<style>
+/* Final sequential reveal overrides: text first, bouquet second. */
+.message{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;opacity:0;z-index:6!important;transition:opacity .65s ease!important}
+.message.show{opacity:1!important;transform:translate(-50%,-50%)!important}
+.message.fade{opacity:0!important;transform:translate(-50%,-50%)!important}
+.pixel-message{animation:none!important;filter:drop-shadow(3px 4px 0 #260d1b)!important}
+.bouquet.pixel-bouquet{z-index:5!important;opacity:0;visibility:hidden}
+.bouquet.pixel-bouquet.is-here{opacity:1!important;visibility:visible!important}
+@media(max-width:600px){.message{top:50%!important;width:94vw!important}.pixel-message{max-height:24vh!important}}
 </style>
