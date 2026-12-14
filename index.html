@@ -400,7 +400,6 @@
 
       
       <!-- All atmosphere below is drawn at runtime with CSS, SVG and Canvas. No image assets. -->
-      <canvas class="pixel-stars" id="pixelStars" aria-hidden="true"></canvas>
 
       <div class="message" id="message" aria-live="polite"><canvas class="pixel-message" id="pixelMessage" role="img" aria-label="I love you Gigi, pixel lettering"></canvas></div>
 
@@ -510,8 +509,8 @@
 /* Pixel-art renderer: all visible lettering and bouquet pixels are drawn in code. */
 (()=>{
 'use strict';
-const textCanvas=document.getElementById('pixelMessage'),bouquet=document.getElementById('bouquet'),starsCanvas=document.getElementById('pixelStars');
-if(!textCanvas||!bouquet||!starsCanvas)return;
+const textCanvas=document.getElementById('pixelMessage'),bouquet=document.getElementById('bouquet');
+if(!textCanvas||!bouquet)return;
 const font={
 I:['111','010','010','010','010','010','111'],L:['100','100','100','100','100','100','111'],
 O:['111','101','101','101','101','101','111'],V:['101','101','101','101','101','010','010'],
@@ -525,21 +524,25 @@ const palettes=[
 ];
 const pixel=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
 function drawText(){
- const c=textCanvas.getContext('2d'),cell=10,gap=2,spacing=7;
+ const c=textCanvas.getContext('2d'),cell=6,gap=2,spacing=4;
  const lines=['I LOVE YOU','GIGI'];
- const widthOf=s=>[...s].reduce((n,ch,i)=>n+(ch===' '?13:3*cell+2*gap)+(i?spacing:0),0);
- const W=Math.max(...lines.map(widthOf))+28,H=2*(7*(cell+gap))+34,S=2;
+ const widthOf=s=>[...s].reduce((n,ch,i)=>n+(ch===' '?10:3*cell+2*gap)+(i?spacing:0),0);
+ const W=Math.max(...lines.map(widthOf))+24,H=2*(7*(cell+gap))+28,S=2;
  textCanvas.width=W*S;textCanvas.height=H*S;c.imageSmoothingEnabled=false;c.setTransform(S,0,0,S,0,0);
+ const rainbow=c.createLinearGradient(0,0,W,0);
+ rainbow.addColorStop(0,'#ff315d');rainbow.addColorStop(.18,'#ff9b32');rainbow.addColorStop(.36,'#ffe34b');
+ rainbow.addColorStop(.54,'#39e58a');rainbow.addColorStop(.72,'#36c9ff');rainbow.addColorStop(.88,'#9b69ff');rainbow.addColorStop(1,'#ff4bb8');
  lines.forEach((line,index)=>{
-  let x=(W-widthOf(line))/2,y=7+index*(7*(cell+gap)+16);
+  let x=(W-widthOf(line))/2,y=6+index*(7*(cell+gap)+14);
   for(const ch of line){
-   if(ch===' '){x+=13+spacing;continue}
+   if(ch===' '){x+=10+spacing;continue}
    font[ch].forEach((row,ry)=>[...row].forEach((bit,rx)=>{
     if(bit==='1'){
      const px=x+rx*(cell+gap),py=y+ry*(cell+gap);
      // A one-pixel extrusion makes every glyph chunky and unmistakably pixel-bold.
      c.fillStyle='#32112f';c.fillRect(px+2,py+2,cell,cell);
-     c.fillStyle='#fff';c.fillRect(px,py,cell,cell);
+     c.fillStyle=rainbow;c.fillRect(px,py,cell,cell);
+     c.fillStyle='rgba(255,255,255,.32)';c.fillRect(px,py,cell,1);
     }
    }));
    x+=3*cell+2*gap+spacing;
@@ -547,19 +550,50 @@ function drawText(){
  });
 }
 function rose(c,cx,cy,p,s){
- // 15 x 13 stepped rose head: dark outline, curled outer petals, bright inner spiral.
+ // Hand-clustered 18 x 17 rose head, lit consistently from the upper left.
  const rows=[
- '000011111110000','000122222221000','001223333322100',
- '012233444332210','122334444433221','123344554443321',
- '123445555443321','123445554443321','012344444433210',
- '001233444332100','000122333221000','000011222110000','000001111100000'
+ '000000111110000000',
+ '000011222221100000',
+ '000122222222210000',
+ '001222233322222100',
+ '012222333333222210',
+ '122223333433322221',
+ '122233344443332221',
+ '122333444444333221',
+ '123334455544433321',
+ '123334455554433321',
+ '122334455544433221',
+ '122233444443333221',
+ '012223334443332210',
+ '001222233333222100',
+ '000122222222221000',
+ '000011222222110000',
+ '000000111111000000'
  ];
- const palette={'1':'#54132f','2':p[0],'3':p[1],'4':p[2],'5':p[3]};
- const ox=cx-7*s,oy=cy-6*s;
- rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='0')pixel(c,ox+x*s,oy+y*s,s,s,palette[v])}));
- // crisp square glints and a dark curled centre
- [[6,3],[7,3],[8,4],[5,5],[9,6],[6,7],[7,8]].forEach(([x,y],i)=>pixel(c,ox+x*s,oy+y*s,s,s,i%2?p[3]:'#ffe2e9'));
- pixel(c,ox+7*s,oy+6*s,s,s,'#6d173b');
+ const palette={'1':'#451329','2':p[0],'3':p[1],'4':p[2],'5':p[3]};
+ const ox=cx-9*s,oy=cy-8*s;
+ rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+  if(v!=='0')pixel(c,ox+x*s,oy+y*s,s,s,palette[v]);
+ }));
+ // Petal folds are connected stepped clusters, not scattered highlight pixels.
+ const folds=[
+  [4,3,2,1,p[3]],[6,4,2,1,'#ffe0e8'],[12,4,2,1,p[2]],
+  [3,6,2,1,p[0]],[5,7,2,1,p[3]],[12,7,2,1,p[2]],
+  [6,9,2,1,p[0]],[9,10,2,1,'#6b1837'],[10,11,2,1,p[2]],
+  [4,11,2,1,p[1]],[13,10,1,2,p[0]]
+ ];
+ folds.forEach(([x,y,w,h,color])=>pixel(c,ox+x*s,oy+y*s,w*s,h*s,color));
+ // Restrained upper-left glints and a dark curled heart.
+ pixel(c,ox+5*s,oy+2*s,2*s,s,'#fff0f1');
+ pixel(c,ox+4*s,oy+3*s,s,s,'#ffd9e2');
+ pixel(c,ox+7*s,oy+5*s,s,s,p[3]);
+ pixel(c,ox+9*s,oy+7*s,s,s,'#4b142d');
+ pixel(c,ox+10*s,oy+8*s,s,s,'#6a1939');
+ // Green sepals tuck the bloom into its stem.
+ pixel(c,cx-3*s,cy+6*s,2*s,2*s,'#245a37');
+ pixel(c,cx+1*s,cy+6*s,2*s,2*s,'#347747');
+ pixel(c,cx-5*s,cy+5*s,3*s,s,'#397e49');
+ pixel(c,cx+3*s,cy+5*s,3*s,s,'#2c6b3f');
 }
 function drawBouquet(){
  const c=bouquet.getContext('2d'),S=3,W=220,H=205;
@@ -630,21 +664,8 @@ function drawBouquet(){
  // A few tiny square sparkles frame the bouquet, not clutter it.
  [[27,25],[181,28],[15,119],[195,119],[68,4],[149,7],[36,93],[181,95]].forEach(([x,y],i)=>pixel(c,x,y,3,3,i%2?'#ffe5b8':'#ffc5d9'));
 }
-let stars=[],sw=0,sh=0,raf=0;
-function setupStars(){
- sw=Math.max(1,Math.floor(innerWidth/4));sh=Math.max(1,Math.floor(innerHeight/4));
- starsCanvas.width=sw;starsCanvas.height=sh;
- stars=Array.from({length:42},()=>({x:Math.random()*sw,y:Math.random()*sh,size:Math.random()>.9?2:1,phase:Math.random()*6.28,speed:1.4+Math.random()*2.2}));
-}
-function animate(t){
- if(document.hidden)return;
- const c=starsCanvas.getContext('2d');c.clearRect(0,0,sw,sh);
- stars.forEach(s=>{let a=.18+.82*(Math.floor(t*.006*s.speed+s.phase)%2);c.fillStyle='rgba(255,255,255,'+a+')';c.fillRect(s.x|0,s.y|0,s.size,s.size)});
- raf=requestAnimationFrame(animate);
-}
-function render(){drawText();drawBouquet();setupStars();if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}
+function render(){drawText();drawBouquet();}
 window.addEventListener('resize',render,{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else if(!document.hidden&&!raf)raf=requestAnimationFrame(animate)});
 render();
 })();
 </script>
@@ -662,5 +683,19 @@ render();
 .intro{transition:opacity .38s steps(5,end),visibility .38s}
 .again{transition:opacity .25s steps(3,end),background .15s steps(2,end)}
 @media(max-width:600px){.message{top:21%}.pixel-message{max-height:34vh}.bouquet.pixel-bouquet{width:108vw;height:73vh}}
+@media(prefers-reduced-motion:reduce){.pixel-message{animation:none}}
+</style>
+<style>
+/* Final Gigi polish: smaller terminal lettering, prominent hand-clustered bouquet. */
+.pixel-stars{display:none!important}
+.message{top:19%;width:min(76vw,680px);transition:opacity .28s steps(3,end),transform .28s steps(4,end);filter:none}
+.pixel-message{display:block;width:100%;height:auto;max-height:19vh;margin:0 auto;image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(3px 3px 0 #210d20);animation:liveRainbow 2.4s linear infinite}
+@keyframes liveRainbow{to{filter:hue-rotate(360deg) drop-shadow(3px 3px 0 #210d20)}}
+.bouquet.pixel-bouquet{width:min(96vw,700px);height:min(76vh,720px);image-rendering:pixelated;image-rendering:crisp-edges}
+@media(max-width:600px){
+ .message{top:19%;width:82vw}
+ .pixel-message{max-height:17vh}
+ .bouquet.pixel-bouquet{width:min(100vw,640px);height:69vh}
+}
 @media(prefers-reduced-motion:reduce){.pixel-message{animation:none}}
 </style>
