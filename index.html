@@ -204,6 +204,168 @@
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
       .intro, .scene, .message, .bouquet { transition-duration: .01ms !important; }
     }
+  
+    /* ---------------------------------------------------------------
+       GIGI EDITION — monochrome entrance, full-colour reveal.
+       Every visual effect below is procedural CSS / SVG / Canvas.
+       --------------------------------------------------------------- */
+    .intro {
+      background: #000 !important;
+      color: #fff;
+    }
+    .intro::before,
+    .intro::after {
+      border-color: rgba(255,255,255,.085);
+      box-shadow: 0 0 70px rgba(255,255,255,.025) inset;
+    }
+    .intro-content { animation: introArrive 1.15s cubic-bezier(.16,1,.3,1) both; }
+    .start-button {
+      border: 1px solid #fff;
+      background: #fff;
+      color: #000;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.11), 0 16px 70px rgba(255,255,255,.08);
+    }
+    .start-button:hover {
+      background: #000;
+      color: #fff;
+      box-shadow: 0 0 0 1px #fff, 0 0 45px rgba(255,255,255,.18);
+    }
+    .start-button:active { background: #e8e8e8; color: #000; }
+    .intro-foot { color: rgba(255,255,255,.52); }
+    .intro.is-gone .intro-content { animation: introExit .7s cubic-bezier(.7,0,.84,0) both; }
+
+    /* The colour filter intentionally ends at the welcome screen. */
+    .scene {
+      filter: none !important;
+      background:
+        radial-gradient(ellipse at 50% 12%, #d7f4e3 0%, transparent 50%),
+        linear-gradient(180deg, #83c9bf 0%, #82b99a 45%, #387c6c 100%);
+      perspective: 1000px;
+    }
+    .landscape {
+      filter: saturate(1.23) contrast(1.045);
+      transform: translate3d(var(--shift-x, 0px), var(--shift-y, 0px), 0) scale(1.025);
+      transform-origin: center;
+      transition: transform 650ms cubic-bezier(.2,.8,.2,1), filter 900ms ease;
+      will-change: transform;
+    }
+    .scene.is-visible .landscape { animation: landscapeBreath 24s ease-in-out infinite alternate; }
+    .scene-aura {
+      position: absolute;
+      z-index: 1;
+      inset: -20%;
+      pointer-events: none;
+      opacity: .8;
+      background:
+        radial-gradient(ellipse at 18% 24%, rgba(255,220,155,.34), transparent 25%),
+        radial-gradient(ellipse at 82% 18%, rgba(255,255,218,.26), transparent 22%),
+        radial-gradient(ellipse at 52% 64%, rgba(116,242,217,.24), transparent 37%),
+        radial-gradient(ellipse at 50% 100%, rgba(253,139,168,.12), transparent 34%);
+      mix-blend-mode: screen;
+      animation: auraDrift 18s ease-in-out infinite alternate;
+    }
+    .scene::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: -35%;
+      pointer-events: none;
+      opacity: .23;
+      background: conic-gradient(from 220deg at 51% 12%,
+        transparent 0deg, rgba(255,250,210,.38) 28deg, transparent 53deg,
+        transparent 104deg, rgba(255,255,255,.2) 132deg, transparent 157deg,
+        transparent 360deg);
+      filter: blur(26px);
+      animation: sunlightSweep 28s linear infinite;
+    }
+    .ambience-canvas {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: .94;
+    }
+    .petal-layer {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .floating-petal {
+      position: absolute;
+      top: -9vh;
+      left: var(--left);
+      width: var(--size);
+      height: calc(var(--size) * .68);
+      border-radius: 100% 0 100% 0;
+      background: linear-gradient(135deg, hsl(var(--hue) 95% 91%), hsl(var(--hue) 75% 64%));
+      box-shadow: 0 2px 9px rgba(104,45,68,.13);
+      opacity: 0;
+      transform: rotate(var(--turn));
+      animation: petalJourney var(--duration) linear var(--delay) forwards;
+      will-change: transform, opacity;
+    }
+    .message { z-index: 4; }
+    .message h1 {
+      text-shadow: 0 5px 35px rgba(39,70,62,.22), 0 0 55px rgba(255,255,255,.12);
+      filter: drop-shadow(0 2px 12px rgba(255,255,255,.12));
+    }
+    .bouquet { z-index: 5; }
+    .bouquet.is-here {
+      animation: bouquetFloat 6.5s ease-in-out 1.2s infinite;
+      filter: drop-shadow(0 24px 28px rgba(18,42,38,.22)) drop-shadow(0 0 22px rgba(255,204,218,.18));
+    }
+    .again { z-index: 6; }
+    .again {
+      border-color: rgba(255,255,255,.72);
+      background: rgba(23,75,62,.32);
+      box-shadow: 0 8px 26px rgba(18,53,44,.12);
+    }
+
+    @keyframes introArrive {
+      from { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(8px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes introExit {
+      to { opacity: 0; transform: translateY(-18px) scale(1.035); filter: blur(7px); }
+    }
+    @keyframes landscapeBreath {
+      from { transform: translate3d(var(--shift-x, 0px), var(--shift-y, 0px), 0) scale(1.025); }
+      to { transform: translate3d(calc(var(--shift-x, 0px) * .65), calc(var(--shift-y, 0px) * .65), 0) scale(1.055); }
+    }
+    @keyframes auraDrift {
+      0% { transform: translate3d(-1.5%, -1%, 0) rotate(-2deg) scale(1); opacity: .62; }
+      50% { transform: translate3d(1.5%, 1%, 0) rotate(2deg) scale(1.04); opacity: .94; }
+      100% { transform: translate3d(-.5%, 1.5%, 0) rotate(-1deg) scale(1.02); opacity: .72; }
+    }
+    @keyframes sunlightSweep { to { transform: rotate(360deg); } }
+    @keyframes petalJourney {
+      0% { opacity: 0; transform: translate3d(0,-8vh,0) rotate(0deg); }
+      8% { opacity: .82; }
+      48% { transform: translate3d(var(--sway),52vh,0) rotate(310deg); }
+      88% { opacity: .76; }
+      100% { opacity: 0; transform: translate3d(calc(var(--sway) * -1),112vh,0) rotate(690deg); }
+    }
+    @keyframes bouquetFloat {
+      0%,100% { translate: 0 0; }
+      50% { translate: 0 -8px; }
+    }
+    @media (max-width: 600px) {
+      .scene-aura { opacity: .63; }
+      .landscape { transform: scale(1.045); }
+      .floating-petal { opacity: .75; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scene-aura, .scene::before, .scene.is-visible .landscape,
+      .bouquet.is-here, .intro-content { animation: none !important; }
+      .ambience-canvas { opacity: .45; }
+      .floating-petal { display: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -309,6 +471,12 @@
           <circle class="firefly" cx="410" cy="315" r="3"/><circle class="firefly" cx="1010" cy="440" r="3"/><circle class="firefly" cx="560" cy="550" r="2.5"/><circle class="firefly" cx="1190" cy="530" r="3"/><circle class="firefly" cx="295" cy="455" r="2.5"/><circle class="firefly" cx="890" cy="280" r="2.5"/>
         </g>
       </svg>
+
+      
+      <!-- All atmosphere below is drawn at runtime with CSS, SVG and Canvas. No image assets. -->
+      <div class="scene-aura" aria-hidden="true"></div>
+      <canvas class="ambience-canvas" id="ambienceCanvas" aria-hidden="true"></canvas>
+      <div class="petal-layer" id="petalLayer" aria-hidden="true"></div>
 
       <div class="message" id="message" aria-live="polite"><h1>i love you gigi</h1></div>
 
@@ -477,5 +645,161 @@
       again.addEventListener('click', replay, { passive: true });
     })();
   </script>
+
+  <script>
+    /* Procedural atmosphere engine: particles, glow, petals and gentle parallax.
+       No external images, image files, or generated artwork are used. */
+    (() => {
+      'use strict';
+      const scene = document.getElementById('scene');
+      const canvas = document.getElementById('ambienceCanvas');
+      const petalLayer = document.getElementById('petalLayer');
+      const bouquet = document.getElementById('bouquet');
+      const start = document.getElementById('start');
+      const again = document.getElementById('again');
+      if (!scene || !canvas || !petalLayer || !canvas.getContext) return;
+
+      const ctx = canvas.getContext('2d', { alpha: true });
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const palette = [36, 45, 54, 158, 171, 190, 286, 326, 344];
+      let width = 0, height = 0, dpr = 1, frame = 0, running = false;
+      let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0;
+      let lastTime = 0;
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const particles = Array.from({ length: 92 }, (_, index) => ({
+        x: Math.random(), y: Math.random(), radius: rand(0.7, index % 8 === 0 ? 3.2 : 1.8),
+        speed: rand(0.012, 0.052), drift: rand(-0.018, 0.018),
+        phase: rand(0, Math.PI * 2), hue: palette[index % palette.length],
+        alpha: rand(0.18, 0.62), depth: rand(0.3, 1)
+      }));
+
+      function resize() {
+        const rect = scene.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawParticle(p, time, delta) {
+        p.y -= p.speed * delta * .026;
+        p.x += (p.drift + Math.sin(time * .00035 + p.phase) * .004) * delta * .025;
+        if (p.y < -.04) { p.y = 1.04; p.x = Math.random(); }
+        if (p.x < -.04) p.x = 1.04;
+        if (p.x > 1.04) p.x = -.04;
+
+        const x = p.x * width + Math.sin(time * .0005 + p.phase) * 7 * p.depth;
+        const y = p.y * height;
+        const pulse = .68 + Math.sin(time * .0012 + p.phase) * .32;
+        const radius = p.radius * (1 + pulse * .32);
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 7);
+        glow.addColorStop(0, `hsla(${p.hue}, 100%, 88%, ${p.alpha * pulse})`);
+        glow.addColorStop(.24, `hsla(${p.hue}, 94%, 72%, ${p.alpha * .32 * pulse})`);
+        glow.addColorStop(1, `hsla(${p.hue}, 90%, 65%, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 96%, ${p.alpha * pulse})`;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function render(time) {
+        if (!running || document.hidden) { frame = 0; return; }
+        const delta = lastTime ? Math.min(42, time - lastTime) : 16;
+        lastTime = time;
+        ctx.clearRect(0, 0, width, height);
+
+        // A broad, translucent moving wash adds depth without obscuring the artwork.
+        const washX = width * (.48 + Math.sin(time * .00011) * .15);
+        const washY = height * (.32 + Math.cos(time * .00013) * .08);
+        const wash = ctx.createRadialGradient(washX, washY, 0, washX, washY, Math.max(width, height) * .6);
+        wash.addColorStop(0, 'rgba(255,239,190,.075)');
+        wash.addColorStop(.48, 'rgba(145,239,220,.035)');
+        wash.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, width, height);
+
+        if (!reduced.matches) particles.forEach(p => drawParticle(p, time, delta));
+        else if (!lastTime) particles.forEach(p => drawParticle(p, 0, 0));
+
+        pointerX += (targetX - pointerX) * .035;
+        pointerY += (targetY - pointerY) * .035;
+        scene.style.setProperty('--shift-x', `${pointerX}px`);
+        scene.style.setProperty('--shift-y', `${pointerY}px`);
+
+        if (!reduced.matches) frame = requestAnimationFrame(render);
+        else frame = 0;
+      }
+
+      function begin() {
+        if (running) return;
+        running = true;
+        resize();
+        lastTime = 0;
+        if (!frame) frame = requestAnimationFrame(render);
+      }
+
+      function stop() {
+        running = false;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        lastTime = 0;
+      }
+
+      function clearPetals() {
+        petalLayer.replaceChildren();
+      }
+
+      function releasePetals() {
+        clearPetals();
+        if (reduced.matches) return;
+        const count = window.innerWidth < 600 ? 18 : 30;
+        for (let i = 0; i < count; i++) {
+          const petal = document.createElement('span');
+          const hue = [338, 348, 18, 28, 326][i % 5] + rand(-5, 5);
+          petal.className = 'floating-petal';
+          petal.style.setProperty('--left', `${rand(-3, 103)}%`);
+          petal.style.setProperty('--size', `${rand(7, 15)}px`);
+          petal.style.setProperty('--hue', hue);
+          petal.style.setProperty('--duration', `${rand(8, 17)}s`);
+          petal.style.setProperty('--delay', `${rand(0, 8)}s`);
+          petal.style.setProperty('--turn', `${rand(-90, 90)}deg`);
+          petal.style.setProperty('--sway', `${rand(-95, 95)}px`);
+          petalLayer.appendChild(petal);
+        }
+      }
+
+      let bouquetWasVisible = false;
+      const observer = new MutationObserver(() => {
+        const visible = bouquet.classList.contains('is-here');
+        if (visible && !bouquetWasVisible) releasePetals();
+        if (!visible && bouquetWasVisible) clearPetals();
+        bouquetWasVisible = visible;
+      });
+      observer.observe(bouquet, { attributes: true, attributeFilter: ['class'] });
+
+      start.addEventListener('click', begin, { passive: true });
+      again.addEventListener('click', () => { begin(); clearPetals(); }, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else if (scene.classList.contains('is-visible')) begin();
+      });
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        const rect = scene.getBoundingClientRect();
+        targetX = ((event.clientX - rect.width / 2) / Math.max(1, rect.width)) * -13;
+        targetY = ((event.clientY - rect.height / 2) / Math.max(1, rect.height)) * -9;
+      }, { passive: true });
+      window.addEventListener('pointerleave', () => { targetX = 0; targetY = 0; }, { passive: true });
+      resize();
+    })();
+  </script>
+
 </body>
 </html>
