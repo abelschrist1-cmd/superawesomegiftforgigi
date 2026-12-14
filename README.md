@@ -1,1 +1,9 @@
-# superawesomegiftforgigi
+Gigi — C++ pixel-art experience
+
+The visual engine is written in C++17 and compiled to WebAssembly with Emscripten. The browser shell handles only the welcome button, reveal timing and copying the engine framebuffer to a crisp canvas.
+
+Build: the GitHub Action named Build C++ WebAssembly engine compiles src/engine.cpp and writes browser assets into public/.
+
+Native compiler check: g++ -std=c++17 -O2 -Wall -Wextra -pedantic -c src/engine.cpp -o /tmp/gigi-engine.o
+
+Reveal sequence: black-and-white welcome screen; rainbow bitmap lettering; complete text fade; five-rose pixel bouquet with stepped leaf poses.
