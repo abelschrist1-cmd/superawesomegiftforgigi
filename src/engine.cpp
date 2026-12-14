@@ -95,13 +95,14 @@ const char* glyph(char c){
  case 'V':return "10001/10001/10001/10001/01010/01010/00100";
  case 'E':return "11111/10000/10000/11110/10000/10000/11111";
  case 'U':return "10001/10001/10001/10001/10001/10001/01110";
+ case 'Y':return "10001/10001/01010/00100/00100/00100/00100";
  case 'G':return "01110/10001/10000/10111/10001/10001/01110";
  default:return "";
  }}
 void words(float t,float alpha){
  const char* lines[]={"I LOVE YOU","GIGI"};
  for(int row=0;row<2;++row){
-  int width=row==0?252:96,x=(W-width)/2,y=row==0?190:242;
+  int width=row==0?252:112,x=(W-width)/2,y=row==0?190:242;
   for(int i=0;lines[row][i];++i){char ch=lines[row][i];if(ch==' '){x+=12;continue;}
    const char* p=glyph(ch);int gx=0,gy=0;
    for(;*p;++p){if(*p=='/'){++gy;gx=0;continue;}if(*p=='1'){

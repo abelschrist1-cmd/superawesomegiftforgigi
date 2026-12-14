@@ -1,7 +1,10 @@
 name: Build C++ WebAssembly engine
+concurrency:
+  group: gigi-wasm-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
-    branches: [cpp-wasm-rebuild]
+    branches: [cpp-wasm-rebuild, cpp-wasm-glyphfix]
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cpp-wasm-rebuild
+          ref: cpp-wasm-glyphfix
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.64
@@ -23,6 +26,6 @@ jobs:
       - name: Commit browser build
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          branch: cpp-wasm-rebuild
+          branch: cpp-wasm-glyphfix
           commit_message: "Build C++ engine to WebAssembly"
           file_pattern: engine.js engine.wasm index.html
