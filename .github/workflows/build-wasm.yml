@@ -18,12 +18,11 @@ jobs:
           actions-cache-folder: emsdk-cache
       - name: Compile C++ engine
         run: |
-          mkdir -p public
-          em++ src/engine.cpp -O3 -std=c++17 -s WASM=1 -s MODULARIZE=1 -s EXPORT_NAME=createEngine -s ALLOW_MEMORY_GROWTH=1 -s EXPORTED_FUNCTIONS='["_render_frame","_engine_width","_engine_height"]' -s EXPORTED_RUNTIME_METHODS='["HEAPU8"]' -o public/engine.js
-          cp web/index.html public/index.html
+          em++ src/engine.cpp -O3 -std=c++17 -s WASM=1 -s MODULARIZE=1 -s EXPORT_NAME=createEngine -s ALLOW_MEMORY_GROWTH=1 -s EXPORTED_FUNCTIONS='["_render_frame","_engine_width","_engine_height"]' -s EXPORTED_RUNTIME_METHODS='["HEAPU8"]' -o engine.js
+          cp web/index.html index.html
       - name: Commit browser build
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           branch: cpp-wasm-rebuild
           commit_message: "Build C++ engine to WebAssembly"
-          file_pattern: public/engine.js public/engine.wasm public/index.html
+          file_pattern: engine.js engine.wasm index.html
