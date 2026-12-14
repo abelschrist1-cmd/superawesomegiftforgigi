@@ -119,18 +119,7 @@ extern "C" {
 API uint32_t* render_frame(float seconds,int stage){
  bg();
  if(stage==1){float a=seconds<2.1f?1.0f:std::max(0.0f,1.0f-(seconds-2.1f)/.8f);words(seconds,a);}
- else if(stage==2){
-  uint32_t backdrop[W*H];std::copy(fb,fb+W*H,backdrop);
-  bouquet(seconds);
-  float a=std::min(1.0f,seconds/.55f);
-  for(int i=0;i<W*H;++i){
-   uint32_t d=backdrop[i],s=fb[i];
-   int r=int((d&255)+((s&255)-int(d&255))*a);
-   int g=int(((d>>8)&255)+(((s>>8)&255)-int((d>>8)&255))*a);
-   int b=int(((d>>16)&255)+(((s>>16)&255)-int((d>>16)&255))*a);
-   fb[i]=rgb(r,g,b);
-  }
- }
+ else if(stage==2){ /* The transparent PNG is composited by the browser shell. */ }
  return fb;
 }
 API int engine_width(){return W;}
