@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09080e"><title>for Gigi ♡</title>
+<style>
+:root{color-scheme:dark;background:#09080e}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 48%,#21111b 0,#100b12 48%,#08080c 100%);font-family:Georgia,serif}
+#app{position:relative;width:min(100vw,480px);height:100dvh;max-height:900px;display:grid;place-items:center;overflow:hidden}
+#stage{width:min(100%,420px);height:auto;max-height:100%;aspect-ratio:2/3;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#intro{position:absolute;inset:0;display:grid;place-items:center;background:#09090b;z-index:3;transition:opacity .8s ease,visibility .8s}
+#intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#intro button{border:1px solid #eee;background:#f4f2ee;color:#111;padding:17px 30px;min-width:220px;font:700 14px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:lowercase;cursor:pointer;box-shadow:0 0 0 5px #ffffff0b}
+#intro button:active{transform:translateY(2px)}
+#hint{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));font:10px system-ui,sans-serif;letter-spacing:.25em;text-transform:uppercase;color:#ffffff55}
+@media(min-width:700px){#app{height:min(100dvh,780px)}}@media(prefers-reduced-motion:reduce){#intro{transition:none}}
+</style></head><body><main id="app"><canvas id="stage" width="320" height="480" aria-label="A pixel art bouquet of roses for Gigi"></canvas><section id="intro"><button id="begin" type="button">click me dork :)</button><div id="hint">a little thing for you</div></section></main>
+<script src="engine.js"></script><script>
+(async()=>{const intro=document.getElementById('intro'),button=document.getElementById('begin'),canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});let engine,started=false,raf=0,startAt=0,phase='idle';
+try{engine=await createEngine();}catch(e){console.error(e);button.textContent='please refresh ♡';return;}
+const frameData=new ImageData(320,480);
+function frame(now){let elapsed=(now-startAt)/1000,stage=0,clock=elapsed;if(phase==='message'){stage=1;if(elapsed>=2.9){phase='bouquet';startAt=now;clock=0;stage=2;}}else if(phase==='bouquet')stage=2;
+const ptr=engine._render_frame(clock,stage),src=new Uint8Array(engine.HEAPU8.buffer,ptr,320*480*4);frameData.data.set(src);ctx.putImageData(frameData,0,0);raf=requestAnimationFrame(frame);}
+button.addEventListener('click',()=>{if(started)return;started=true;intro.classList.add('hidden');phase='message';startAt=performance.now();raf=requestAnimationFrame(frame);});
+window.addEventListener('pagehide',()=>cancelAnimationFrame(raf));})();
+</script></body></html>
