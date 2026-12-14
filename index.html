@@ -410,263 +410,189 @@
   </main>
 
   <script>
-    (() => {
-      'use strict';
-
-      const intro = document.getElementById('intro');
-      const scene = document.getElementById('scene');
-      const message = document.getElementById('message');
-      const bouquet = document.getElementById('bouquet');
-      const again = document.getElementById('again');
-      const start = document.getElementById('start');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-      // A pausable timeline prevents the surprise from skipping ahead in a background tab.
-      let timeline = [];
-      let active = false;
-      let pausedAt = 0;
-
-      function cancelTimeline() {
-        timeline.forEach(step => window.clearTimeout(step.timer));
-        timeline = [];
-      }
-
-      function schedule(callback, delay) {
-        const step = { callback, remaining: reducedMotion.matches ? Math.min(delay, 80) : delay, timer: null, due: 0 };
-        const run = () => {
-          timeline = timeline.filter(item => item !== step);
-          callback();
-        };
-        step.run = run;
-        step.due = performance.now() + step.remaining;
-        step.timer = window.setTimeout(run, step.remaining);
-        timeline.push(step);
-      }
-
-      function pauseTimeline() {
-        if (!active || pausedAt) return;
-        pausedAt = performance.now();
-        timeline.forEach(step => {
-          window.clearTimeout(step.timer);
-          step.remaining = Math.max(0, step.due - pausedAt);
-        });
-      }
-
-      function resumeTimeline() {
-        if (!pausedAt) return;
-        timeline.forEach(step => {
-          step.due = performance.now() + step.remaining;
-          step.timer = window.setTimeout(step.run, step.remaining);
-        });
-        pausedAt = 0;
-      }
-
-      function resetScene() {
-        cancelTimeline();
-        message.classList.remove('show', 'fade');
-        bouquet.classList.remove('is-here');
-        again.classList.remove('show');
-      }
-
-      function runFinale(messageDelay, fadeDelay, bouquetDelay, replayDelay) {
-        schedule(() => message.classList.add('show'), messageDelay);
-        schedule(() => message.classList.add('fade'), fadeDelay);
-        schedule(() => bouquet.classList.add('is-here'), bouquetDelay);
-        schedule(() => again.classList.add('show'), replayDelay);
-      }
-
-      function playSurprise() {
-        if (active) return;
-        active = true;
-        resetScene();
-        intro.classList.add('is-gone');
-        scene.classList.add('is-visible');
-        runFinale(650, 3100, 3650, 5100);
-      }
-
-      function replay() {
-        resetScene();
-        runFinale(250, 2300, 2850, 4200);
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        scene.classList.toggle('is-paused', document.hidden);
-        if (document.hidden) pauseTimeline();
-        else resumeTimeline();
-      });
-
-      // Keep the decorative scene still when the page is not being viewed.
-      scene.classList.toggle('is-paused', document.hidden);
-
-      start.addEventListener('click', playSurprise, { passive: true });
-      again.addEventListener('click', replay, { passive: true });
-    })();
+  (() => {
+    'use strict';
+    const intro=document.getElementById('intro');
+    const scene=document.getElementById('scene');
+    const message=document.getElementById('message');
+    const bouquet=document.getElementById('bouquet');
+    const again=document.getElementById('again');
+    const start=document.getElementById('start');
+    if(!intro||!scene||!message||!bouquet||!again||!start) return;
+    let timers=[];
+    let opened=false;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    function clearSequence(){timers.forEach(clearTimeout);timers=[];}
+    function later(fn,ms){timers.push(window.setTimeout(fn,reduced.matches?0:ms));}
+    function reset(){
+      clearSequence();
+      bouquet.classList.remove('is-here');
+      message.classList.remove('show','fade');
+      again.classList.remove('show');
+    }
+    function reveal(){
+      reset();
+      scene.classList.add('is-visible');
+      intro.classList.add('is-gone');
+      // Let the bouquet take the stage first; the message follows in the true centre.
+      later(()=>bouquet.classList.add('is-here'),450);
+      later(()=>message.classList.add('show'),1550);
+      later(()=>again.classList.add('show'),2400);
+    }
+    start.addEventListener('click',()=>{if(opened)return;opened=true;reveal();});
+    again.addEventListener('click',reveal);
+    document.addEventListener('visibilitychange',()=>{
+      scene.classList.toggle('is-paused',document.hidden);
+      if(document.hidden){clearSequence();}
+    });
+  })();
   </script>
 
 
 
 <script>
-/* Pixel-art renderer: all visible lettering and bouquet pixels are drawn in code. */
-(()=>{
-'use strict';
-const textCanvas=document.getElementById('pixelMessage'),bouquet=document.getElementById('bouquet');
-if(!textCanvas||!bouquet)return;
-const font={
-I:['111','010','010','010','010','010','111'],L:['100','100','100','100','100','100','111'],
-O:['111','101','101','101','101','101','111'],V:['101','101','101','101','101','010','010'],
-E:['111','100','100','110','100','100','111'],Y:['101','101','010','010','010','010','010'],
-U:['101','101','101','101','101','101','111'],G:['111','100','100','101','101','101','111']
-};
-const palettes=[
-['#8d1741','#d72f68','#ff7da2','#ffc1d1'],['#982b37','#e64b5b','#ff8991','#ffd2c9'],
-['#87285a','#d84c91','#ffa0c9','#ffd5e8'],['#a13e25','#ee7149','#ffad75','#ffe1b0'],
-['#7c234e','#c73572','#f477a8','#ffc4d9']
-];
-const pixel=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-function drawText(){
- const c=textCanvas.getContext('2d'),cell=6,gap=2,spacing=4;
- const lines=['I LOVE YOU','GIGI'];
- const widthOf=s=>[...s].reduce((n,ch,i)=>n+(ch===' '?10:3*cell+2*gap)+(i?spacing:0),0);
- const W=Math.max(...lines.map(widthOf))+24,H=2*(7*(cell+gap))+28,S=2;
- textCanvas.width=W*S;textCanvas.height=H*S;c.imageSmoothingEnabled=false;c.setTransform(S,0,0,S,0,0);
- const rainbow=c.createLinearGradient(0,0,W,0);
- rainbow.addColorStop(0,'#ff315d');rainbow.addColorStop(.18,'#ff9b32');rainbow.addColorStop(.36,'#ffe34b');
- rainbow.addColorStop(.54,'#39e58a');rainbow.addColorStop(.72,'#36c9ff');rainbow.addColorStop(.88,'#9b69ff');rainbow.addColorStop(1,'#ff4bb8');
- lines.forEach((line,index)=>{
-  let x=(W-widthOf(line))/2,y=6+index*(7*(cell+gap)+14);
-  for(const ch of line){
-   if(ch===' '){x+=10+spacing;continue}
-   font[ch].forEach((row,ry)=>[...row].forEach((bit,rx)=>{
-    if(bit==='1'){
-     const px=x+rx*(cell+gap),py=y+ry*(cell+gap);
-     // A one-pixel extrusion makes every glyph chunky and unmistakably pixel-bold.
-     c.fillStyle='#32112f';c.fillRect(px+2,py+2,cell,cell);
-     c.fillStyle=rainbow;c.fillRect(px,py,cell,cell);
-     c.fillStyle='rgba(255,255,255,.32)';c.fillRect(px,py,cell,1);
-    }
-   }));
-   x+=3*cell+2*gap+spacing;
-  }
- });
-}
-function rose(c,cx,cy,p,s){
- // Hand-clustered 18 x 17 rose head, lit consistently from the upper left.
- const rows=[
- '000000111110000000',
- '000011222221100000',
- '000122222222210000',
- '001222233322222100',
- '012222333333222210',
- '122223333433322221',
- '122233344443332221',
- '122333444444333221',
- '123334455544433321',
- '123334455554433321',
- '122334455544433221',
- '122233444443333221',
- '012223334443332210',
- '001222233333222100',
- '000122222222221000',
- '000011222222110000',
- '000000111111000000'
+/* Original, deterministic pixel-art bouquet renderer. No image assets or animation loops. */
+(()=> {
+ 'use strict';
+ const textCanvas=document.getElementById('pixelMessage');
+ const canvas=document.getElementById('bouquet');
+ if(!textCanvas||!canvas)return;
+ const font={
+ I:['111','010','010','010','010','010','111'],L:['100','100','100','100','100','100','111'],
+ O:['111','101','101','101','101','101','111'],V:['101','101','101','101','101','010','010'],
+ E:['111','100','100','110','100','100','111'],Y:['101','101','010','010','010','010','010'],
+ U:['101','101','101','101','101','101','111'],G:['111','100','100','101','101','101','111']
+ };
+ const ctx=canvas.getContext('2d',{alpha:true});
+ const text=textCanvas.getContext('2d',{alpha:true});
+ const pixel=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+ function drawText(){
+   const cell=7,gap=2,spacing=5,lines=['I LOVE YOU','GIGI'];
+   const widthOf=str=>[...str].reduce((n,ch,i)=>n+(ch===' '?12:3*cell+2*gap)+(i?spacing:0),0);
+   const W=Math.max(...lines.map(widthOf))+16,H=2*(7*(cell+gap))+24,S=2;
+   textCanvas.width=W*S;textCanvas.height=H*S;text.imageSmoothingEnabled=false;text.setTransform(S,0,0,S,0,0);
+   lines.forEach((line,index)=>{
+     let x=(W-widthOf(line))/2,y=5+index*(7*(cell+gap)+14);
+     for(const ch of line){
+       if(ch===' '){x+=12+spacing;continue;}
+       font[ch].forEach((row,ry)=>[...row].forEach((bit,rx)=>{
+         if(bit!=='1')return;
+         const px=x+rx*(cell+gap),py=y+ry*(cell+gap);
+         pixel(text,px+2,py+3,cell,cell,'#351326');
+         pixel(text,px,py,cell,cell,'#fff1f6');
+         pixel(text,px,py,cell,2,'rgba(255,255,255,.55)');
+       }));
+       x+=3*cell+2*gap+spacing;
+     }
+   });
+ }
+ // Pixel-snapped polygon helper: edges stay crisp at every screen size.
+ function poly(c,points,color){
+   c.fillStyle=color;c.beginPath();c.moveTo(points[0][0],points[0][1]);
+   for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);
+   c.closePath();c.fill();
+ }
+ function petal(c,cx,cy,rx,ry,angle,fill,shade,light){
+   c.save();c.translate(cx,cy);c.rotate(angle);
+   c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
+   // Stepped shade and highlight bands create curled, overlapping petal planes.
+   poly(c,[[-rx*.62,-ry*.08],[-rx*.36,-ry*.62],[0,-ry*.78],[rx*.24,-ry*.58],[rx*.12,-ry*.28],[-rx*.2,-ry*.16]],light);
+   poly(c,[[-rx*.72,ry*.12],[-rx*.42,ry*.48],[0,ry*.72],[rx*.42,ry*.42],[rx*.18,ry*.2],[-rx*.2,ry*.3]],shade);
+   c.restore();
+ }
+ const rosePalettes=[
+  {deep:'#65152f',dark:'#a51f45',base:'#d93665',mid:'#f05c83',light:'#ff9db5',shine:'#ffd0dc'},
+  {deep:'#6d1b25',dark:'#b52c39',base:'#e34b56',mid:'#f8797c',light:'#ffaaa5',shine:'#ffdbd2'},
+  {deep:'#5c193e',dark:'#982b63',base:'#d74a91',mid:'#ed76ae',light:'#ffadd0',shine:'#ffdae9'},
+  {deep:'#702b18',dark:'#ad472c',base:'#df6945',mid:'#f18d65',light:'#ffbd91',shine:'#ffe0c5'},
+  {deep:'#681b3c',dark:'#a72d5d',base:'#df477c',mid:'#f477a0',light:'#ffabc1',shine:'#ffdae2'}
  ];
- const palette={'1':'#451329','2':p[0],'3':p[1],'4':p[2],'5':p[3]};
- const ox=cx-9*s,oy=cy-8*s;
- rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-  if(v!=='0')pixel(c,ox+x*s,oy+y*s,s,s,palette[v]);
- }));
- // Petal folds are connected stepped clusters, not scattered highlight pixels.
- const folds=[
-  [4,3,2,1,p[3]],[6,4,2,1,'#ffe0e8'],[12,4,2,1,p[2]],
-  [3,6,2,1,p[0]],[5,7,2,1,p[3]],[12,7,2,1,p[2]],
-  [6,9,2,1,p[0]],[9,10,2,1,'#6b1837'],[10,11,2,1,p[2]],
-  [4,11,2,1,p[1]],[13,10,1,2,p[0]]
- ];
- folds.forEach(([x,y,w,h,color])=>pixel(c,ox+x*s,oy+y*s,w*s,h*s,color));
- // Restrained upper-left glints and a dark curled heart.
- pixel(c,ox+5*s,oy+2*s,2*s,s,'#fff0f1');
- pixel(c,ox+4*s,oy+3*s,s,s,'#ffd9e2');
- pixel(c,ox+7*s,oy+5*s,s,s,p[3]);
- pixel(c,ox+9*s,oy+7*s,s,s,'#4b142d');
- pixel(c,ox+10*s,oy+8*s,s,s,'#6a1939');
- // Green sepals tuck the bloom into its stem.
- pixel(c,cx-3*s,cy+6*s,2*s,2*s,'#245a37');
- pixel(c,cx+1*s,cy+6*s,2*s,2*s,'#347747');
- pixel(c,cx-5*s,cy+5*s,3*s,s,'#397e49');
- pixel(c,cx+3*s,cy+5*s,3*s,s,'#2c6b3f');
-}
-function drawBouquet(){
- const c=bouquet.getContext('2d'),S=3,W=220,H=205;
- bouquet.width=W*S;bouquet.height=H*S;c.imageSmoothingEnabled=false;c.setTransform(S,0,0,S,0,0);
- // Dense, angular stems with alternating serrated leaves.
- const stems=[[60,57,88,164],[91,48,103,166],[126,58,116,164],[43,73,80,164],[157,72,128,164]];
- stems.forEach(([x1,y1,x2,y2],i)=>{
-  for(let n=0;n<27;n++){const t=n/26,x=Math.round(x1+(x2-x1)*t),y=Math.round(y1+(y2-y1)*t);pixel(c,x,y,3,3,n%3?'#367849':'#8fc46c')}
-  for(let n=0;n<4;n++){
-   const y=95+n*13+(i%2)*4,x=Math.round(x1+(x2-x1)*((y-y1)/(y2-y1)));
-   const dir=(n+i)%2?1:-1;
-   pixel(c,x+dir*2,y,7,3,'#245d3b');pixel(c,x+dir*5,y-3,6,3,'#438e50');
-   pixel(c,x+dir*7,y-5,4,2,'#9bce79');pixel(c,x-dir*4,y+5,7,3,'#2f7544');
-   pixel(c,x-dir*7,y+3,4,2,'#78b96a');
-  }
- });
- // Five individually shaded roses, with strong silhouettes and varied pink/red tones.
- const blooms=[[48,43,0,5],[91,27,1,6],[137,43,2,5],[69,77,3,5],[119,77,4,5]];
- blooms.forEach(([x,y,i,s])=>rose(c,x,y,palettes[i],s));
- // Small baby's-breath clusters: pixel petals, gold centres and tiny stems.
- [[25,70],[174,69],[31,104],[165,105],[71,13],[112,12],[18,87],[188,91],[53,59],[146,58]].forEach(([x,y],i)=>{
-  pixel(c,x,y-5,4,4,'#fff4e6');pixel(c,x-4,y-1,4,4,'#f3a5bd');pixel(c,x+4,y-1,4,4,'#ffd3df');
-  pixel(c,x,y+3,4,4,'#e987a8');pixel(c,x,y,3,3,'#ffe58f');
-  pixel(c,x+1,y+7,2,7,'#75a866');
- });
- // Layered bouquet wrap, with a sharp folded rim and visible paper facets.
- const paper=[
- '0000000000011111111111000000000000000000000000',
- '0000000001122222222222110000000000000000000000',
- '0000000012222222222222221000000000000000000000',
- '0000000122222222222222222100000000000000000000',
- '0000001222222222222222222210000000000000000000',
- '0000012222222222222222222221000000000000000000',
- '0000122222222222222222222222100000000000000000',
- '0001222222222222222222222222210000000000000000',
- '0012222222222222222222222222221000000000000000',
- '0122222222222222222222222222222100000000000000',
- '0122333333333333333333333333332100000000000000',
- '0012333333333333333333333333333210000000000000',
- '0001233333333333333333333333333321000000000000',
- '0000123333333333333333333333333332100000000000',
- '0000012333333333333333333333333333210000000000',
- '0000001233333333333333333333333333321000000000',
- '0000000123333333333333333333333333332100000000',
- '0000000012333333333333333333333333333210000000',
- '0000000001233333333333333333333333333321000000',
- '0000000000123333333333333333333333333332100000',
- '0000000000012333333333333333333333333333210000',
- '0000000000001233333333333333333333333333321000',
- '0000000000000123333333333333333333333333332100',
- '0000000000000012333333333333333333333333333210',
- '0000000000000001233333333333333333333333333321',
- '0000000000000000123333333333333333333333333210',
- '0000000000000000012333333333333333333333332100'
- ];
- paper.forEach((row,y)=>[...row].forEach((v,x)=>{
-  if(v==='1')pixel(c,16+x*4,111+y*3,4,3,'#fff0df');
-  if(v==='2')pixel(c,16+x*4,111+y*3,4,3,'#ead2c1');
-  if(v==='3')pixel(c,16+x*4,111+y*3,4,3,'#c49b9b');
- }));
- // Front folded panels and crisp highlights.
- for(let i=0;i<13;i++){pixel(c,32+i*3,139+i*2,4,3,i%2?'#f8e6d6':'#d7b4ad');pixel(c,158-i*3,139+i*2,4,3,i%2?'#f8e6d6':'#d7b4ad')}
- // Large tied ribbon with knot, loops, tails and highlights.
- pixel(c,94,143,18,8,'#741b43');pixel(c,78,139,19,8,'#c33265');pixel(c,109,139,19,8,'#f17b9e');
- pixel(c,83,136,12,5,'#ffb2c7');pixel(c,112,136,12,5,'#ffd0d9');
- pixel(c,91,145,24,10,'#9e2854');pixel(c,98,143,10,12,'#f7a1b7');pixel(c,101,145,4,7,'#ffe0e7');
- pixel(c,88,154,7,19,'#9c3158');pixel(c,114,154,7,19,'#9c3158');
- // A few tiny square sparkles frame the bouquet, not clutter it.
- [[27,25],[181,28],[15,119],[195,119],[68,4],[149,7],[36,93],[181,95]].forEach(([x,y],i)=>pixel(c,x,y,3,3,i%2?'#ffe5b8':'#ffc5d9'));
-}
-function render(){drawText();drawBouquet();}
-window.addEventListener('resize',render,{passive:true});
-render();
+ function rose(c,cx,cy,r,p){
+   // Outer petals overlap like a real open garden rose; highlights share one light source.
+   for(let i=0;i<8;i++){
+     const a=(Math.PI*2*i/8)-Math.PI/2;
+     petal(c,cx+Math.cos(a)*r*.34,cy+Math.sin(a)*r*.31,r*.40,r*.58,a,p.base,p.dark,p.light);
+   }
+   for(let i=0;i<6;i++){
+     const a=(Math.PI*2*i/6)-Math.PI/2+.24;
+     petal(c,cx+Math.cos(a)*r*.20,cy+Math.sin(a)*r*.18,r*.31,r*.43,a,p.mid,p.dark,p.shine);
+   }
+   for(let i=0;i<4;i++){
+     const a=(Math.PI*2*i/4)-Math.PI/2+.45;
+     petal(c,cx+Math.cos(a)*r*.105,cy+Math.sin(a)*r*.09,r*.23,r*.30,a,p.light,p.base,p.shine);
+   }
+   // Tight curled centre, built from stepped arcs rather than a flat dot.
+   c.fillStyle=p.deep;c.beginPath();c.arc(cx,cy,r*.19,0,Math.PI*2);c.fill();
+   c.strokeStyle=p.dark;c.lineWidth=Math.max(2,r*.095);c.lineCap='square';
+   c.beginPath();c.arc(cx+r*.025,cy-r*.005,r*.125,-.7,Math.PI*1.55);c.stroke();
+   pixel(c,cx-r*.04,cy-r*.12,Math.max(2,r*.09),Math.max(2,r*.09),p.shine);
+   // Sepals.
+   for(let i=0;i<5;i++){
+     const a=(Math.PI*2*i/5)-Math.PI/2;
+     poly(c,[[cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55],
+       [cx+Math.cos(a-.18)*r*.9,cy+Math.sin(a-.18)*r*.9+4],
+       [cx+Math.cos(a+.18)*r*.9,cy+Math.sin(a+.18)*r*.9+4]],'#28613b');
+   }
+ }
+ function leaf(c,x,y,dir,scale){
+   c.save();c.translate(x,y);c.scale(dir,1);
+   poly(c,[[0,0],[12*scale,-10*scale],[29*scale,-13*scale],[24*scale,0],[10*scale,8*scale]],'#276b42');
+   poly(c,[[3*scale,0],[14*scale,-7*scale],[25*scale,-10*scale],[16*scale,-1*scale]],'#4d9b59');
+   pixel(c,5*scale,-1*scale,17*scale,1.5*scale,'#a4ca76');
+   c.restore();
+ }
+ function drawBouquet(){
+   const W=320,H=330,S=2.5;
+   canvas.width=W*S;canvas.height=H*S;
+   ctx.imageSmoothingEnabled=false;ctx.setTransform(S,0,0,S,0,0);ctx.clearRect(0,0,W,H);
+   // Stems and branching sprigs.
+   const blooms=[
+     {x:91,y:100,r:31,p:rosePalettes[0]},
+     {x:153,y:67,r:36,p:rosePalettes[1]},
+     {x:218,y:103,r:32,p:rosePalettes[2]},
+     {x:119,y:151,r:30,p:rosePalettes[3]},
+     {x:188,y:157,r:31,p:rosePalettes[4]}
+   ];
+   ctx.lineCap='square';ctx.lineWidth=5;ctx.strokeStyle='#285b39';
+   blooms.forEach((b,i)=>{
+     ctx.beginPath();ctx.moveTo(b.x,b.y+14);ctx.lineTo(160+(i-2)*9,280);ctx.stroke();
+   });
+   // Foliage layers behind the flower heads.
+   leaf(ctx,95,206,-1,1.05);leaf(ctx,127,231,1,.95);leaf(ctx,180,224,-1,1.05);
+   leaf(ctx,214,207,1,1.12);leaf(ctx,145,185,-1,.75);leaf(ctx,171,193,1,.8);
+   // Small filler flowers and branching stems.
+   [[55,151],[258,145],[70,185],[247,185],[115,43],[194,42]].forEach(([x,y],i)=>{
+     ctx.strokeStyle='#4b8750';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+5);ctx.lineTo(158+(i-2)*7,262);ctx.stroke();
+     for(let k=0;k<5;k++){const a=k*Math.PI*2/5;pixel(ctx,x+Math.cos(a)*5,y+Math.sin(a)*5,4,4,k%2?'#fff0e8':'#ffd5df');}
+     pixel(ctx,x-1,y-1,4,4,'#eebc62');
+   });
+   blooms.forEach(b=>rose(ctx,b.x,b.y,b.r,b.p));
+   // Natural paper wrap: tapered silhouette, layered folds, rim and shadows.
+   poly(ctx,[[67,192],[112,210],[160,222],[208,209],[253,190],[228,286],[197,316],[123,316],[91,285]],'#9b6b72');
+   poly(ctx,[[75,194],[119,215],[160,225],[202,214],[245,193],[217,279],[191,305],[128,305],[101,278]],'#e7c9b9');
+   poly(ctx,[[75,194],[119,215],[160,225],[145,292],[108,274]],'#f5dfcf');
+   poly(ctx,[[245,193],[202,214],[160,225],[177,292],[214,274]],'#cda7a0');
+   poly(ctx,[[119,215],[160,225],[145,292],[132,306],[109,276]],'#f1d8c8');
+   poly(ctx,[[202,214],[160,225],[177,292],[191,306],[214,276]],'#b98688');
+   // Folded paper edge and crisp crease highlights.
+   poly(ctx,[[67,192],[112,210],[160,222],[208,209],[253,190],[244,202],[207,223],[160,236],[111,224],[75,204]],'#fff0df');
+   poly(ctx,[[110,224],[160,236],[208,223],[195,240],[160,251],[124,240]],'#d6aaa2');
+   pixel(ctx,96,226,5,45,'#fff0df');pixel(ctx,222,222,4,47,'#f4d9cb');
+   // Ribbon loops, knot and split tails.
+   poly(ctx,[[139,249],[111,239],[103,252],[116,270],[146,263]],'#a92555');
+   poly(ctx,[[181,249],[209,239],[218,252],[204,270],[174,263]],'#cf376b');
+   pixel(ctx,114,245,14,4,'#ffb0c5');pixel(ctx,196,245,13,4,'#ffb0c5');
+   poly(ctx,[[145,250],[175,250],[181,265],[160,275],[139,265]],'#8f204b');
+   pixel(ctx,153,254,13,9,'#f18aa7');pixel(ctx,156,255,5,6,'#ffd3dd');
+   poly(ctx,[[145,269],[151,267],[145,309],[133,300]],'#a72c54');
+   poly(ctx,[[175,269],[169,267],[179,309],[190,300]],'#a72c54');
+   pixel(ctx,136,281,4,20,'#e76b91');pixel(ctx,179,281,4,20,'#e76b91');
+ }
+ function render(){
+   drawText();drawBouquet();
+ }
+ render();
+ window.addEventListener('resize',render,{passive:true});
 })();
 </script>
 </body>
@@ -698,4 +624,43 @@ render();
  .bouquet.pixel-bouquet{width:min(100vw,640px);height:69vh}
 }
 @media(prefers-reduced-motion:reduce){.pixel-message{animation:none}}
+</style>
+
+<style>
+/* Gigi reveal: quiet composition, prominent roses, centred message after bouquet. */
+.scene{background:#050505!important}
+.scene::before,.scene::after,.scene-aura,.ambience-canvas,.petal-layer,.pixel-stars{display:none!important;animation:none!important}
+.landscape{display:none!important;animation:none!important}
+.message{
+ top:50%!important;left:50%!important;width:min(92vw,780px)!important;
+ transform:translate(-50%,-50%)!important;opacity:0;
+ transition:opacity .85s ease!important;filter:none!important;z-index:6!important;
+}
+.message.show{opacity:1!important;transform:translate(-50%,-50%)!important}
+.message.fade{opacity:0!important}
+.pixel-message{
+ width:min(100%,720px)!important;max-height:24vh!important;height:auto!important;
+ image-rendering:pixelated;filter:drop-shadow(3px 4px 0 #260d1b);
+ animation:slowColourShift 22s linear infinite!important;
+}
+@keyframes slowColourShift{from{filter:hue-rotate(0deg) drop-shadow(3px 4px 0 #260d1b)}to{filter:hue-rotate(360deg) drop-shadow(3px 4px 0 #260d1b)}}
+.bouquet.pixel-bouquet{
+ width:min(96vw,690px)!important;height:min(78vh,740px)!important;
+ left:50%!important;bottom:0!important;transform:translate(-50%,22px)!important;
+ opacity:0;visibility:hidden;filter:drop-shadow(0 16px 18px rgba(0,0,0,.4))!important;
+ transition:opacity .7s ease,transform .7s ease,visibility .7s!important;
+ image-rendering:pixelated;
+}
+.bouquet.pixel-bouquet.is-here{opacity:1!important;visibility:visible!important;transform:translate(-50%,0)!important;animation:none!important}
+.rose,.leaf-sway,.firefly,.mist-drift,.ripple,.scene-aura{animation:none!important}
+.again{z-index:8}
+@media(max-width:600px){
+ .message{top:48%!important;width:94vw!important}
+ .pixel-message{max-height:20vh!important}
+ .bouquet.pixel-bouquet{width:100vw!important;height:72vh!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .pixel-message{animation:none!important}
+ .message,.bouquet.pixel-bouquet{transition:none!important}
+}
 </style>
