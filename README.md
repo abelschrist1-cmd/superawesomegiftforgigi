@@ -7,3 +7,5 @@ Build: the GitHub Action named Build C++ WebAssembly engine compiles src/engine.
 Native compiler check: g++ -std=c++17 -O2 -Wall -Wextra -pedantic -c src/engine.cpp -o /tmp/gigi-engine.o
 
 Reveal sequence: black-and-white welcome screen; rainbow bitmap lettering; complete text fade; five-rose pixel bouquet with stepped leaf poses.
+
+The bouquet uses a short framebuffer fade-in and four stepped sprite poses for the leaves and rose heads.
